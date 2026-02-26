@@ -38,7 +38,7 @@ final class StringProperty implements PropertyInterface, PrimitiveInterface
     private function setDefaultValue(string|null $value): PropertyInterface
     {
         if (!$this->isPossibleValue($value)) {
-            throw InvalidDefaultValueException::new('string', $value, $this->nullable);
+            throw InvalidDefaultValueException::invalidType('string', $value, $this->nullable);
         }
 
         $this->default = $value;

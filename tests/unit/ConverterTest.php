@@ -193,8 +193,8 @@ final class ConverterTest extends TestCase
         $converter = new Converter($this->resourceFactory, $this->unserializerFactory);
 
         // Call the same class twice to test caching behavior
-        $converter->tryToClass(FakeUserClass::class, ['name' => 'John']);
-        $converter->tryToClass(FakeUserClass::class, ['name' => 'Jane']);
+        $converter->tryToClass(FakeUserClass::class, (object)['name' => 'John']);
+        $converter->tryToClass(FakeUserClass::class, (object)['name' => 'Jane']);
     }
 
     public function testUseNamingStrategyClearsUnserializerCache(): void
@@ -219,13 +219,13 @@ final class ConverterTest extends TestCase
         $converter = new Converter($this->resourceFactory, $this->unserializerFactory);
 
         // First call - should create unserializer
-        $converter->tryToClass(FakeUserClass::class, ['name' => 'test']);
+        $converter->tryToClass(FakeUserClass::class, (object)['name' => 'test']);
 
         // Use naming strategy - should clear cache
         $converter->useNamingStrategy($strategy);
 
         // Second call - should create unserializer again
-        $converter->tryToClass(FakeUserClass::class, ['name' => 'test']);
+        $converter->tryToClass(FakeUserClass::class, (object)['name' => 'test']);
     }
 
     public function testEstablishedDefaultsWork(): void
@@ -257,12 +257,12 @@ final class ConverterTest extends TestCase
             ],
             'array json with valid properties' => [
                 FakeUserClass::class,
-                ['name' => 'Jane', 'age' => 30, 'email' => 'jane@example.com'],
+                (object)['name' => 'Jane', 'age' => 30, 'email' => 'jane@example.com'],
                 $userObject
             ],
             'empty object to empty class' => [
                 FakeEmptyClass::class,
-                [],
+                (object)[],
                 $emptyObject
             ],
         ];
@@ -277,7 +277,7 @@ final class ConverterTest extends TestCase
             ],
             'properties not in class' => [
                 FakeEmptyClass::class,
-                ['nonExistentProperty' => 'value']
+                (object)['nonExistentProperty' => 'value']
             ],
         ];
     }
@@ -287,20 +287,16 @@ final class ConverterTest extends TestCase
         return [
             'valid json string' => [
                 FakeUserClass::class,
-                '{"name": "test", "empty": {}}'
-            ],
-            'valid array' => [
-                FakeUserClass::class,
-                ['name' => 'test', 'empty' => []]
+                '{"name": "test", "empty": {}}',
             ],
             'valid object' => [
                 FakeUserClass::class,
-                (object)['name' => 'test', 'empty' => []]
+                (object)['name' => 'test', 'empty' => []],
             ],
             'empty data to empty class' => [
                 FakeEmptyClass::class,
-                []
-            ]
+                (object)[],
+            ],
         ];
     }
 

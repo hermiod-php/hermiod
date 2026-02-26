@@ -12,11 +12,9 @@ use Hermiod\Result\ResultInterface;
 interface UnserializerInterface
 {
     /**
-     * @param string|object|array<mixed, mixed> $json
-     *
      * @return ResultInterface<Type>
      *
      * @throws \Hermiod\Exception\Exception
      */
-    public function unserialize(string|object|array $json): ResultInterface;
+    public function unserialize(string|object $json): ResultInterface;
 }

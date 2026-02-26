@@ -7,15 +7,17 @@ namespace Hermiod\Resource\Property;
 use Hermiod\Attribute\Constraint\ArrayConstraintInterface;
 use Hermiod\Resource\Path\PathInterface;
 use Hermiod\Resource\Property\Exception\InvalidDefaultValueException;
+use Hermiod\Traits\JsonCompatibleTypeName;
 
 /**
  * @no-named-arguments No backwards compatibility guaranteed
  * @internal No backwards compatibility guaranteed
  */
-final class ArrayProperty implements PropertyInterface, PrimitiveInterface
+final class ArrayHashProperty implements PropertyInterface, PrimitiveInterface
 {
     use Traits\ConstructWithNameAndNullableTrait;
     use Traits\ConvertToSameJsonValue;
+    use JsonCompatibleTypeName;
 
     /**
      * @var array<int|string, mixed>|null
@@ -49,7 +51,7 @@ final class ArrayProperty implements PropertyInterface, PrimitiveInterface
     private function setDefaultValue(array|null $value): PropertyInterface
     {
         if (!$this->isPossibleValue($value)) {
-            throw InvalidDefaultValueException::new('array', $value, $this->nullable);
+            throw InvalidDefaultValueException::invalidType('object', $value, $this->nullable);
         }
 
         $this->default = $value;
@@ -82,13 +84,17 @@ final class ArrayProperty implements PropertyInterface, PrimitiveInterface
 
     public function checkValueAgainstConstraints(PathInterface $path, mixed $value): Validation\ResultInterface
     {
+        if (\is_object($value)) {
+            $value = \get_object_vars($value);
+        }
+
         if (!$this->isPossibleValue($value)) {
             return new Validation\Result(
                 \sprintf(
-                    '%s must be an array%s but %s given',
+                    '%s must be an object%s but %s given',
                     $path->__toString(),
                     $this->nullable ? ' or null' : '',
-                    \get_debug_type($value),
+                    $this->getTypeName($value),
                 )
             );
         }
@@ -97,13 +103,12 @@ final class ArrayProperty implements PropertyInterface, PrimitiveInterface
             return new Validation\Result();
         }
 
-        /** @var array<int|string, mixed> $value */
-        $list = \array_is_list($value);
         $errors = [];
 
+        /** @var array<int|string, mixed> $value */
         foreach ($value as $key => $item) {
             $results = $this->checkElementAgainstConstraints(
-                $list ? $path->withArrayKey((int) $key) : $path->withObjectKey((string) $key),
+                $path->withObjectKey((string) $key),
                 $item,
             );
 
@@ -147,6 +152,10 @@ final class ArrayProperty implements PropertyInterface, PrimitiveInterface
 
     private function isPossibleValue(mixed $value): bool
     {
-        return \is_array($value) || ($this->nullable && null === $value);
+        if (\is_array($value) && (\count($value) === 0 || !\array_is_list($value))) {
+            return true;
+        }
+
+        return ($this->nullable && null === $value);
     }
 }

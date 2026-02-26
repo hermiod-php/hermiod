@@ -1,0 +1,9 @@
+[
+  "$.birthDate must be an valid ISO8601 date-time string but '2023-01-99' given",
+  "$.count must be an integer but null given",
+  "$.name must be a string but int given",
+  "$.awards must be an array but object given",
+  "$.surCharge must be a float but string given",
+  "$.isActive must be a boolean but string given",
+  "$.customProperties must be an object but array given"
+]

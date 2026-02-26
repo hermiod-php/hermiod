@@ -32,7 +32,7 @@ final class BooleanProperty implements PropertyInterface, PrimitiveInterface
     private function setDefaultValue(bool|null $value): PropertyInterface
     {
         if (!$this->isPossibleValue($value)) {
-            throw InvalidDefaultValueException::new('bool', $value, $this->nullable);
+            throw InvalidDefaultValueException::invalidType('bool', $value, $this->nullable);
         }
 
         $this->default = $value;

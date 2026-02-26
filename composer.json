@@ -40,7 +40,8 @@
     "psr-4": {
       "Hermiod\\Tests\\Unit\\": "tests/unit/",
       "Hermiod\\Tests\\Integration\\": "tests/integration/",
-      "Hermiod\\Tests\\System\\": "tests/system/"
+      "Hermiod\\Tests\\System\\": "tests/system/",
+      "Hermiod\\Tests\\Scenarios\\": "tests/scenarios/"
     }
   }
 }

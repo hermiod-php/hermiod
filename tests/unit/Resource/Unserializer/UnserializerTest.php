@@ -65,23 +65,6 @@ class UnserializerTest extends TestCase
         $this->assertInstanceOf(ResultInterface::class, $result);
     }
 
-    public function testUnserializeWithValidAssociativeArray(): void
-    {
-        $factory = $this->createResourceFactory();
-        $hydrator = $this->createHydratorFactory();
-        $resource = $this->createResource();
-        $hydratorMock = $this->createHydrator();
-        $class = 'TestClass';
-        $array = ['name' => 'test', 'value' => 123];
-
-        $this->setupMockExpectations($factory, $hydrator, $resource, $hydratorMock, $class);
-
-        $unserializer = new Unserializer($factory, $hydrator, $class);
-        $result = $unserializer->unserialize($array);
-
-        $this->assertInstanceOf(ResultInterface::class, $result);
-    }
-
     #[DataProvider('validJsonStringProvider')]
     public function testUnserializeWithVariousValidJsonStrings(string $json): void
     {
@@ -116,23 +99,6 @@ class UnserializerTest extends TestCase
         $this->assertInstanceOf(ResultInterface::class, $result);
     }
 
-    #[DataProvider('validAssociativeArrayProvider')]
-    public function testUnserializeWithVariousValidAssociativeArrays(array $array): void
-    {
-        $factory = $this->createResourceFactory();
-        $hydrator = $this->createHydratorFactory();
-        $resource = $this->createResource();
-        $hydratorMock = $this->createHydrator();
-        $class = 'TestClass';
-
-        $this->setupMockExpectations($factory, $hydrator, $resource, $hydratorMock, $class);
-
-        $unserializer = new Unserializer($factory, $hydrator, $class);
-        $result = $unserializer->unserialize($array);
-
-        $this->assertInstanceOf(ResultInterface::class, $result);
-    }
-
     #[DataProvider('invalidJsonValueProvider')]
     public function testUnserializeThrowsExceptionForInvalidValues(mixed $invalid): void
     {
@@ -159,20 +125,6 @@ class UnserializerTest extends TestCase
         $this->expectException(JsonValueMustBeObjectException::class);
 
         $unserializer->unserialize($invalid);
-    }
-
-    public function testUnserializeThrowsExceptionForListArray(): void
-    {
-        $factory = $this->createResourceFactory();
-        $hydrator = $this->createHydratorFactory();
-        $class = 'TestClass';
-        $list = [1, 2, 3, 'test'];
-
-        $unserializer = new Unserializer($factory, $hydrator, $class);
-
-        $this->expectException(JsonValueMustBeObjectException::class);
-
-        $unserializer->unserialize($list);
     }
 
     public static function validJsonStringProvider(): array
@@ -202,20 +154,6 @@ class UnserializerTest extends TestCase
         ];
     }
 
-    public static function validAssociativeArrayProvider(): array
-    {
-        return [
-            'simple array' => [['name' => 'test']],
-            'nested array' => [['user' => ['name' => 'test']]],
-            'array with list' => [['items' => [1, 2, 3]]],
-            'array with null' => [['value' => null]],
-            'array with boolean' => [['active' => true]],
-            'array with float' => [['price' => 19.99]],
-            'empty array' => [[]],
-            'array with mixed types' => [['string' => 'test', 'int' => 42, 'bool' => true, 'null' => null]],
-        ];
-    }
-
     public static function invalidJsonValueProvider(): array
     {
         return [
@@ -224,8 +162,6 @@ class UnserializerTest extends TestCase
             'string that decodes to number' => ['123'],
             'string that decodes to boolean' => ['true'],
             'string that decodes to null' => ['null'],
-            'list array' => [[1, 2, 3]],
-            'mixed list array' => [['test', 123, true]],
         ];
     }
 
@@ -250,7 +186,7 @@ class UnserializerTest extends TestCase
 
         $unserializer = new Unserializer($factory, $hydrator, $class);
 
-        $unserializer->unserialize(['test' => 'value']);
+        $unserializer->unserialize((object)['test' => 'value']);
     }
 
     public function testHydratorFactoryIsCalledOnce(): void
@@ -273,7 +209,7 @@ class UnserializerTest extends TestCase
 
         $unserializer = new Unserializer($factory, $hydrator, $class);
 
-        $unserializer->unserialize(['test' => 'value']);
+        $unserializer->unserialize((object)['test' => 'value']);
     }
 
     public function testJsonStringDecodingWithJsonThrowOnError(): void
@@ -317,33 +253,6 @@ class UnserializerTest extends TestCase
         ];
     }
 
-    public function testArrayIsListDetection(): void
-    {
-        $factory = $this->createResourceFactory();
-        $hydrator = $this->createHydratorFactory();
-        $class = 'TestClass';
-        $associative = ['key' => 'value', 'another' => 'test'];
-        $list = [0 => 'first', 1 => 'second', 2 => 'third'];
-
-        // First test - valid associative array
-        $factory1 = $this->createResourceFactory();
-        $hydrator1 = $this->createHydratorFactory();
-        $resource1 = $this->createResource();
-        $hydratorMock1 = $this->createHydrator();
-
-        $this->setupMockExpectations($factory1, $hydrator1, $resource1, $hydratorMock1, $class);
-
-        $unserializer1 = new Unserializer($factory1, $hydrator1, $class);
-        $result = $unserializer1->unserialize($associative);
-        $this->assertInstanceOf(ResultInterface::class, $result);
-
-        // Second test - invalid list array
-        $unserializer2 = new Unserializer($factory, $hydrator, $class);
-
-        $this->expectException(JsonValueMustBeObjectException::class);
-        $unserializer2->unserialize($list);
-    }
-
     public function testEmptyArrayIsNotList(): void
     {
         $factory = $this->createResourceFactory();
@@ -355,7 +264,7 @@ class UnserializerTest extends TestCase
         $this->setupMockExpectations($factory, $hydrator, $resource, $hydratorMock, $class);
 
         $unserializer = new Unserializer($factory, $hydrator, $class);
-        $result = $unserializer->unserialize([]);
+        $result = $unserializer->unserialize((object)[]);
 
         $this->assertInstanceOf(ResultInterface::class, $result);
     }
@@ -380,7 +289,7 @@ class UnserializerTest extends TestCase
             ->willReturn($hydratorMock);
 
         $unserializer = new Unserializer($factory, $hydrator, $class);
-        $result = $unserializer->unserialize(['test' => 'value']);
+        $result = $unserializer->unserialize((object)['test' => 'value']);
 
         $this->assertInstanceOf(ResultInterface::class, $result);
     }
@@ -405,7 +314,7 @@ class UnserializerTest extends TestCase
             ->willReturn($hydratorMock);
 
         $unserializer = new Unserializer($factory, $hydrator, $class);
-        $result = $unserializer->unserialize(['test' => 'value']);
+        $result = $unserializer->unserialize((object)['test' => 'value']);
 
         $this->assertInstanceOf(ResultInterface::class, $result);
     }
@@ -427,7 +336,7 @@ class UnserializerTest extends TestCase
         $this->expectException(\RuntimeException::class);
         $this->expectExceptionMessage('Factory failed');
 
-        $unserializer->unserialize(['test' => 'value']);
+        $unserializer->unserialize((object)['test' => 'value']);
     }
 
     public function testHydratorFactoryExceptionsArePropagated(): void
@@ -453,7 +362,7 @@ class UnserializerTest extends TestCase
         $this->expectException(\RuntimeException::class);
         $this->expectExceptionMessage('Hydrator factory failed');
 
-        $unserializer->unserialize(['test' => 'value']);
+        $unserializer->unserialize((object)['test' => 'value']);
     }
 
     public function testJsonDecodingWithAssociativeFlagIsTrue(): void
@@ -515,7 +424,7 @@ class UnserializerTest extends TestCase
         $this->setupMockExpectations($factory, $hydrator, $resource, $hydratorMock, $class);
 
         $unserializer = new Unserializer($factory, $hydrator, $class);
-        $result = $unserializer->unserialize(['test' => 'value']);
+        $result = $unserializer->unserialize((object)['test' => 'value']);
 
         $this->assertInstanceOf(\Hermiod\Result\Result::class, $result);
     }
@@ -540,7 +449,7 @@ class UnserializerTest extends TestCase
             ->willReturn($hydratorMock);
 
         $unserializer = new Unserializer($factory, $hydrator, $class);
-        $result = $unserializer->unserialize(['test' => 'value']);
+        $result = $unserializer->unserialize((object)['test' => 'value']);
 
         $this->assertInstanceOf(\Hermiod\Result\Result::class, $result);
     }
@@ -565,7 +474,7 @@ class UnserializerTest extends TestCase
             ->willReturn($hydratorMock);
 
         $unserializer = new Unserializer($factory, $hydrator, $class);
-        $result = $unserializer->unserialize(['test' => 'value']);
+        $result = $unserializer->unserialize((object)['test' => 'value']);
 
         $this->assertInstanceOf(\Hermiod\Result\Result::class, $result);
     }
@@ -577,7 +486,7 @@ class UnserializerTest extends TestCase
         $resource = $this->createResource();
         $hydratorMock = $this->createHydrator();
         $class = 'TestClass';
-        $data = ['name' => 'test', 'value' => 123];
+        $data = (object)['name' => 'test', 'value' => 123];
 
         $factory
             ->expects($this->once())
@@ -636,21 +545,7 @@ class UnserializerTest extends TestCase
         $unserializer->unserialize($primitive);
     }
 
-    public function testUnserializeWithSequentialArrayStartingFromZero(): void
-    {
-        $factory = $this->createResourceFactory();
-        $hydrator = $this->createHydratorFactory();
-        $class = 'TestClass';
-        $sequential = [0 => 'a', 1 => 'b', 2 => 'c'];
-
-        $unserializer = new Unserializer($factory, $hydrator, $class);
-
-        $this->expectException(JsonValueMustBeObjectException::class);
-
-        $unserializer->unserialize($sequential);
-    }
-
-    public function testUnserializeWithArrayIsListTrue(): void
+    public function testUnserializeWithArrayThrowsTypeError(): void
     {
         $factory = $this->createResourceFactory();
         $hydrator = $this->createHydratorFactory();
@@ -659,26 +554,9 @@ class UnserializerTest extends TestCase
 
         $unserializer = new Unserializer($factory, $hydrator, $class);
 
-        $this->expectException(JsonValueMustBeObjectException::class);
+        $this->expectException(\TypeError::class);
 
         $unserializer->unserialize($list);
-    }
-
-    public function testUnserializeWithNonEmptyNonListArray(): void
-    {
-        $factory = $this->createResourceFactory();
-        $hydrator = $this->createHydratorFactory();
-        $resource = $this->createResource();
-        $hydratorMock = $this->createHydrator();
-        $class = 'TestClass';
-        $nonList = [1 => 'first', 3 => 'third', 5 => 'fifth']; // Non-sequential keys
-
-        $this->setupMockExpectations($factory, $hydrator, $resource, $hydratorMock, $class);
-
-        $unserializer = new Unserializer($factory, $hydrator, $class);
-        $result = $unserializer->unserialize($nonList);
-
-        $this->assertInstanceOf(ResultInterface::class, $result);
     }
 
     public function testUnserializeWithMixedKeysArray(): void
@@ -688,7 +566,7 @@ class UnserializerTest extends TestCase
         $resource = $this->createResource();
         $hydratorMock = $this->createHydrator();
         $class = 'TestClass';
-        $mixed = ['name' => 'test', 0 => 'indexed', 'age' => 30]; // Mixed string and numeric keys
+        $mixed = (object)['name' => 'test', 0 => 'indexed', 'age' => 30]; // Mixed string and numeric keys
 
         $this->setupMockExpectations($factory, $hydrator, $resource, $hydratorMock, $class);
 
@@ -746,7 +624,7 @@ class UnserializerTest extends TestCase
     {
         return [
             'deeply nested object' => ['{"a": {"b": {"c": {"d": "test"}}}}'],
-            'object with large number' => ['{"value": 123456789012345}'],
+            'object with large number' => ['{"value": 123456789012356845}'],
             'object with scientific notation' => ['{"value": 1.23e+10}'],
             'object with escaped characters' => ['{"path": "C:\\\\Users\\\\test"}'],
             'object with unicode' => ['{"emoji": "🚀", "chinese": "你好"}'],

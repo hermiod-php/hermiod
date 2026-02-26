@@ -38,7 +38,7 @@ final class IntegerProperty implements PropertyInterface, PrimitiveInterface
     private function setDefaultValue(int|null $value): PropertyInterface
     {
         if (!$this->isPossibleValue($value)) {
-            throw InvalidDefaultValueException::new('int', $value, $this->nullable);
+            throw InvalidDefaultValueException::invalidType('int', $value, $this->nullable);
         }
 
         $this->default = $value;

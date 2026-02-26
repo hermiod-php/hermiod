@@ -49,12 +49,20 @@ tests_system() {
       --log-junit "./test-reports/$PHP_VERSION/results/system/junit.xml"
 }
 
+tests_scenarios() {
+    php_version
+    vendor/bin/phpunit -c tests/phpunit.xml \
+      --testsuite scenarios \
+      --log-junit "./test-reports/$PHP_VERSION/results/scenarios/junit.xml"
+}
+
 tests() {
     composer install
     analyse
     tests_unit
     tests_integration
     tests_system
+    tests_scenarios
 }
 
 tests_coverage() {
@@ -86,6 +94,7 @@ tests_ci() {
     vendor/bin/coverage-check "./test-reports/$PHP_VERSION/coverage/xml/clover.xml" 100
     tests_integration
     tests_system
+    tests_scenarios
 }
 
 case "$cmd" in
@@ -94,6 +103,7 @@ case "$cmd" in
     unit-coverage)  tests_unit_coverage ;;
     integration)    tests_integration ;;
     system)         tests_system ;;
+    scenarios)      tests_scenarios ;;
     coverage)       tests_coverage ;;
     ci)             tests_ci ;;
     *)              tests ;;

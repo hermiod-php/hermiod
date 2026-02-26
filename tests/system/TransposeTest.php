@@ -47,7 +47,7 @@ class TransposeTest extends TestCase
 
         $transposer = Converter::create();
 
-        $class = $transposer->toClass(StringPropertiesFake::class, $json);
+        $class = $transposer->toClass(StringPropertiesFake::class, (object)$json);
 
         $this->assertInstanceOf(StringPropertiesFake::class, $class);
         $this->assertSame($json, $class->list());
@@ -85,7 +85,7 @@ class TransposeTest extends TestCase
 
         $transposer = Converter::create();
 
-        $result = $transposer->tryToClass(StringPropertiesFake::class, $json);
+        $result = $transposer->tryToClass(StringPropertiesFake::class, (object)$json);
 
         $this->assertFalse($result->isValid());
 
@@ -144,7 +144,7 @@ class TransposeTest extends TestCase
 
         $json = [];
 
-        $transposer->tryToClass(RecursiveTestClass::class, $generate($json, 0))->getInstance();
+        $transposer->tryToClass(RecursiveTestClass::class, (object)$generate($json, 0))->getInstance();
     }
 
     private function assertArrayContains(string $needle, array $haystack): void

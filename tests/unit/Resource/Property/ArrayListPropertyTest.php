@@ -10,7 +10,7 @@ use Hermiod\Resource\Path\Root;
 use Hermiod\Resource\Property\Exception\InvalidDefaultValueException;
 use Hermiod\Resource\Property\Exception\InvalidPropertyNameException;
 use Hermiod\Resource\Property\PropertyInterface;
-use Hermiod\Resource\Property\ArrayProperty;
+use Hermiod\Resource\Property\ArrayListProperty;
 use Hermiod\Resource\Property\Traits\ConstructWithNameAndNullableTrait;
 use Hermiod\Resource\Property\Traits\ConvertToSameJsonValue;
 use Hermiod\Resource\Property\Traits\GetPropertyNameTrait;
@@ -19,11 +19,11 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
-#[CoversClass(ArrayProperty::class)]
+#[CoversClass(ArrayListProperty::class)]
 #[CoversClass(ConstructWithNameAndNullableTrait::class)]
 #[CoversClass(GetPropertyNameTrait::class)]
 #[CoversClass(ConvertToSameJsonValue::class)]
-class ArrayPropertyTest extends TestCase
+class ArrayListPropertyTest extends TestCase
 {
     use InvalidPhpPropertyNameProviderTrait;
 
@@ -31,34 +31,34 @@ class ArrayPropertyTest extends TestCase
     {
         $this->assertInstanceOf(
             PropertyInterface::class,
-            new ArrayProperty('foo', false),
+            new ArrayListProperty('foo', false),
         );
     }
 
     public function testGetPropertyName(): void
     {
-        $property = new ArrayProperty('foo', false);
+        $property = new ArrayListProperty('foo', false);
 
         $this->assertSame('foo', $property->getPropertyName());
     }
 
     public function testIsNullableWhenTrue(): void
     {
-        $property = new ArrayProperty('foo', true);
+        $property = new ArrayListProperty('foo', true);
 
         $this->assertTrue($property->isNullable());
     }
 
     public function testIsNullableWhenFalse(): void
     {
-        $property = new ArrayProperty('foo', false);
+        $property = new ArrayListProperty('foo', false);
 
         $this->assertFalse($property->isNullable());
     }
 
     public function testGetDefaultValueWhenNoneSet(): void
     {
-        $property = new ArrayProperty('foo', false);
+        $property = new ArrayListProperty('foo', false);
 
         $this->assertFalse($property->hasDefaultValue());;
         $this->assertNull($property->getDefaultValue());
@@ -66,7 +66,7 @@ class ArrayPropertyTest extends TestCase
 
     public function testGetDefaultValueWhenSet(): void
     {
-        $property = ArrayProperty::withDefaultValue('foo', false, ['foo', 'bar', 'baz']);
+        $property = ArrayListProperty::withDefaultValue('foo', false, ['foo', 'bar', 'baz']);
 
         $this->assertTrue($property->hasDefaultValue());
         $this->assertIsArray($property->getDefaultValue());
@@ -77,12 +77,12 @@ class ArrayPropertyTest extends TestCase
     {
         $this->expectException(InvalidDefaultValueException::class);
 
-        ArrayProperty::withDefaultValue('foo', false, null);
+        ArrayListProperty::withDefaultValue('foo', false, null);
     }
 
     public function testAddingConstraints(): void
     {
-        $property = ArrayProperty::withDefaultValue('foo', false, []);
+        $property = ArrayListProperty::withDefaultValue('foo', false, []);
 
         $constraint = $this->createMock(ArrayConstraintInterface::class);
 
@@ -94,7 +94,7 @@ class ArrayPropertyTest extends TestCase
     #[DataProvider('jsonValueProvider')]
     public function testNormalisingToJsonReturnsSameValue(mixed $value): void
     {
-        $property = ArrayProperty::withDefaultValue('foo', false, []);
+        $property = ArrayListProperty::withDefaultValue('foo', false, []);
 
         $this->assertSame($value, $property->normaliseJsonValue($value));
     }
@@ -116,7 +116,7 @@ class ArrayPropertyTest extends TestCase
     #[DataProvider('validValueProvider')]
     public function testNonNullablePropertyValidatesArraysWithoutConstraints(array $value): void
     {
-        $property = new ArrayProperty('foo', false);
+        $property = new ArrayListProperty('foo', false);
         $path = $this->createMock(PathInterface::class);
 
         $this->assertTrue(
@@ -127,7 +127,7 @@ class ArrayPropertyTest extends TestCase
     #[DataProvider('invalidValueProvider')]
     public function testNonNullablePropertyDoesNotValidateNonArrayObjectWithoutConstraints(mixed $value): void
     {
-        $property = new ArrayProperty('foo', false);
+        $property = new ArrayListProperty('foo', false);
         $path = $this->createMock(PathInterface::class);
 
         $this->assertFalse(
@@ -137,7 +137,7 @@ class ArrayPropertyTest extends TestCase
 
     public function testNonNullablePropertyDoesNotValidateNullWithoutConstraints(): void
     {
-        $property = new ArrayProperty('foo', false);
+        $property = new ArrayListProperty('foo', false);
         $path = $this->createMock(PathInterface::class);
 
         $this->assertFalse(
@@ -148,7 +148,7 @@ class ArrayPropertyTest extends TestCase
     #[DataProvider('validValueProvider')]
     public function testNullablePropertyValidatesArraysWithoutConstraints(array $value): void
     {
-        $property = new ArrayProperty('foo', true);
+        $property = new ArrayListProperty('foo', true);
         $path = $this->createMock(PathInterface::class);
 
         $this->assertTrue(
@@ -159,7 +159,7 @@ class ArrayPropertyTest extends TestCase
     #[DataProvider('invalidValueProvider')]
     public function testNullablePropertyDoesNotValidateNonArrayObjectWithoutConstraints(mixed $value): void
     {
-        $property = new ArrayProperty('foo', true);
+        $property = new ArrayListProperty('foo', true);
         $path = $this->createMock(PathInterface::class);
 
         $this->assertFalse(
@@ -169,7 +169,7 @@ class ArrayPropertyTest extends TestCase
 
     public function testNullablePropertyValidatesNullWithoutConstraints(): void
     {
-        $property = new ArrayProperty('foo', true);
+        $property = new ArrayListProperty('foo', true);
         $path = $this->createMock(PathInterface::class);
 
         $this->assertTrue(
@@ -180,7 +180,7 @@ class ArrayPropertyTest extends TestCase
     #[DataProvider('validValueProvider')]
     public function testNonNullablePropertyEnforcesInvalidatingConstraints(array $value): void
     {
-        $property = new ArrayProperty('foo', false);
+        $property = new ArrayListProperty('foo', false);
 
         $path = $this->createPathMock();
         $constraint = $this->createMock(ArrayConstraintInterface::class);
@@ -217,7 +217,7 @@ class ArrayPropertyTest extends TestCase
     #[DataProvider('validValueProvider')]
     public function testNullablePropertyEnforcesInvalidatingConstraints(array $value): void
     {
-        $property = new ArrayProperty('foo', true);
+        $property = new ArrayListProperty('foo', true);
 
         $path = $this->createPathMock();
         $constraint = $this->createMock(ArrayConstraintInterface::class);
@@ -254,7 +254,7 @@ class ArrayPropertyTest extends TestCase
     #[DataProvider('validValueProvider')]
     public function testNonNullablePropertyEnforcesValidatingConstraints(array $value): void
     {
-        $property = new ArrayProperty('foo', false);
+        $property = new ArrayListProperty('foo', false);
 
         $path = $this->createPathMock();
         $constraint = $this->createMock(ArrayConstraintInterface::class);
@@ -283,7 +283,7 @@ class ArrayPropertyTest extends TestCase
     #[DataProvider('validValueProvider')]
     public function testNullablePropertyEnforcesValidatingConstraints(array $value): void
     {
-        $property = new ArrayProperty('foo', true);
+        $property = new ArrayListProperty('foo', true, false);
 
         $path = $this->createPathMock();
         $constraint = $this->createMock(ArrayConstraintInterface::class);
@@ -311,16 +311,9 @@ class ArrayPropertyTest extends TestCase
 
     public function testConstraintErrorsCompoundForAllValues(): void
     {
-        $property = new ArrayProperty('foo', false);
+        $property = new ArrayListProperty('foo', false);
 
         $constraint = $this->createMock(ArrayConstraintInterface::class);
-
-        $map = [
-            'one' => '1ne',
-            'two' => 2,
-            'key' => 'three',
-            'array' => [],
-        ];
 
         $list = [
             'first',
@@ -329,12 +322,12 @@ class ArrayPropertyTest extends TestCase
         ];
 
         $constraint
-            ->expects($this->exactly(\count($list) + \count($map)))
+            ->expects($this->exactly(\count($list)))
             ->method('mapValueMatchesConstraint')
             ->willReturn(false);
 
         $constraint
-            ->expects($this->exactly(\count($list) + \count($map)))
+            ->expects($this->exactly(\count($list)))
             ->method('getMismatchExplanation')
             ->willReturnCallback(function (PathInterface $path, mixed $value) {
                 return \sprintf('%s was tested with value %s', $path->__toString(), \json_encode($value));
@@ -343,21 +336,6 @@ class ArrayPropertyTest extends TestCase
         $property = $property->withConstraint($constraint);
 
         $path = new Root();
-
-        $result = $property->checkValueAgainstConstraints($path->withObjectKey('foo'), $map);
-
-        $this->assertFalse($result->isValid());
-
-        $this->assertCount(
-            4,
-            $result->getValidationErrors(),
-            \sprintf('Received: %s', \json_encode($result->getValidationErrors(), \JSON_PRETTY_PRINT)),
-        );
-
-        $this->assertSame('$.foo.one was tested with value "1ne"', $result->getValidationErrors()[0]);
-        $this->assertSame('$.foo.two was tested with value 2', $result->getValidationErrors()[1]);
-        $this->assertSame('$.foo.key was tested with value "three"', $result->getValidationErrors()[2]);
-        $this->assertSame('$.foo.array was tested with value []', $result->getValidationErrors()[3]);
 
         $result = $property->checkValueAgainstConstraints($path->withObjectKey('foo'), $list);
 
@@ -377,7 +355,7 @@ class ArrayPropertyTest extends TestCase
     #[DataProvider('normalisationCasesWithoutDefault')]
     public function testNormalisingToPhpValueWithoutDefault(mixed $value, mixed $expected): void
     {
-        $property = new ArrayProperty('foo', false);
+        $property = new ArrayListProperty('foo', false);
 
         $this->assertSame($expected, $property->normalisePhpValue($value));
     }
@@ -385,7 +363,7 @@ class ArrayPropertyTest extends TestCase
     #[DataProvider('normalisationCasesWithDefault')]
     public function testNormalisingToPhpValueWithDefault(array|null $default, mixed $value, mixed $expected): void
     {
-        $property = ArrayProperty::withDefaultValue('foo', true, $default);
+        $property = ArrayListProperty::withDefaultValue('foo', true, $default);
 
         $this->assertSame($expected, $property->normalisePhpValue($value));
     }
@@ -395,7 +373,16 @@ class ArrayPropertyTest extends TestCase
     {
         $this->expectException(InvalidPropertyNameException::class);
 
-        new ArrayProperty($name, false);
+        new ArrayListProperty($name, false, false);
+    }
+
+    public function testNonAssociativePropertiesWithoutDefaultDoNotAcceptAssociativeArrays(): void
+    {
+        $property = new ArrayListProperty('foo', false);
+
+        $result = $property->checkValueAgainstConstraints($this->createPathMock(), ['key' => 'value']);
+
+        $this->assertFalse($result->isValid());
     }
 
     public static function normalisationCasesWithoutDefault(): array
@@ -431,11 +418,11 @@ class ArrayPropertyTest extends TestCase
     {
         $cases = [
             ['default'],
-            ['default' => 'value'],
+            [0 => 'zero-key'],
         ];
 
         foreach ($cases as $value) {
-            yield \print_r($value, true) => [$value];
+            yield \json_encode($value) => [$value];
         }
     }
 
