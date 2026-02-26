@@ -36,7 +36,6 @@ class FactoryTest extends TestCase
         // Clear static cache between tests to ensure test isolation
         $reflection = new \ReflectionClass(Factory::class);
         $optionsProperty = $reflection->getProperty('options');
-        $optionsProperty->setAccessible(true);
         $optionsProperty->setValue($this->factory, []);
     }
 

@@ -46,6 +46,13 @@ services:
       args:
         PHP_VERSION: 8.4
 
+  php85:
+    <<: *php-config
+    build:
+      <<: *build
+      args:
+        PHP_VERSION: 8.5
+
   php82-ci:
     <<: *volumes
     build:
@@ -66,3 +73,10 @@ services:
       <<: *build
       args:
         PHP_VERSION: 8.4
+
+  php85-ci:
+    <<: *volumes
+    build:
+      <<: *build
+      args:
+        PHP_VERSION: 8.5
