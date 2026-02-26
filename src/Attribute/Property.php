@@ -9,6 +9,7 @@ final class Property implements PropertyInterface
 {
     public function __construct(
         private ?string $name = null,
+        private bool $associative = false,
     )
     {
         if ($this->name === null) {
@@ -20,10 +21,19 @@ final class Property implements PropertyInterface
         if (\strlen($this->name) === 0) {
             throw new \InvalidArgumentException('Property name cannot be empty.');
         }
+
+        if (\preg_match('/\s+/', $this->name) !== 0) {
+            throw new \InvalidArgumentException('Property name cannot contain whitespace or control characters.');
+        }
     }
 
     public function getNameOverride(): ?string
     {
         return $this->name;
+    }
+
+    public function makeArrayAssociative(): bool
+    {
+        return $this->associative;
     }
 }

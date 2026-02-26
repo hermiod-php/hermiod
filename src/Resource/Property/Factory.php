@@ -19,12 +19,14 @@ use Hermiod\Resource\ResourceInterface;
  * @no-named-arguments No backwards compatibility guaranteed
  * @internal No backwards compatibility guaranteed
  */
-final readonly class Factory implements FactoryInterface
+final class Factory implements FactoryInterface
 {
+    private \Hermiod\Attribute\PropertyInterface $defaults;
+
     public function __construct(
-        private \Hermiod\Resource\Constraint\FactoryInterface $constraints,
-        private \Hermiod\Resource\FactoryInterface $resources,
-        private ResolverInterface $resolver,
+        private readonly \Hermiod\Resource\Constraint\FactoryInterface $constraints,
+        private readonly \Hermiod\Resource\FactoryInterface $resources,
+        private readonly ResolverInterface $resolver,
     ) {}
 
     public function getInterfaceResolver(): ResolverInterface
@@ -136,12 +138,11 @@ final readonly class Factory implements FactoryInterface
 
     private function createArrayTypeProperty(\ReflectionNamedType $type, \ReflectionProperty $reflection): PropertyInterface
     {
-        $name = $reflection->getName();
-        $default = $reflection->getDefaultValue();
+        $options = $this->loadPropertyAttribute($reflection);
 
-        $property = $reflection->hasDefaultValue()
-            ? ArrayProperty::withDefaultValue($name, $type->allowsNull(), \is_array($default) ? $default : null)
-            : new ArrayProperty($name, $type->allowsNull());
+        $property = $options->makeArrayAssociative()
+            ? $this->createArrayHashProperty($type, $reflection, $options)
+            : $this->createArrayListProperty($type, $reflection, $options);
 
         foreach ($this->loadConstraintAttributes($reflection, ArrayConstraintInterface::class) as $constraint) {
             $property = $property->withConstraint($constraint);
@@ -150,9 +151,37 @@ final readonly class Factory implements FactoryInterface
         return $property;
     }
 
+    private function createArrayListProperty(
+        \ReflectionNamedType $type,
+        \ReflectionProperty $reflection,
+        \Hermiod\Attribute\PropertyInterface $options
+    ): ArrayListProperty
+    {
+        $name = $options->getNameOverride() ?? $reflection->getName();
+        $default = $reflection->getDefaultValue();
+
+        return $reflection->hasDefaultValue()
+            ? ArrayListProperty::withDefaultValue($name, $type->allowsNull(), \is_array($default) ? $default : null)
+            : new ArrayListProperty($name, $type->allowsNull());
+    }
+
+    private function createArrayHashProperty(
+        \ReflectionNamedType $type,
+        \ReflectionProperty $reflection,
+        \Hermiod\Attribute\PropertyInterface $options
+    ): ArrayHashProperty
+    {
+        $name = $options->getNameOverride() ?? $reflection->getName();
+        $default = $reflection->getDefaultValue();
+
+        return $reflection->hasDefaultValue()
+            ? ArrayHashProperty::withDefaultValue($name, $type->allowsNull(), \is_array($default) ? $default : null)
+            : new ArrayHashProperty($name, $type->allowsNull());
+    }
+
     private function createObjectTypeProperty(\ReflectionNamedType $type, \ReflectionProperty $reflection): PropertyInterface
     {
-        $name = $reflection->getName();
+        $name = $this->loadPropertyAttribute($reflection)->getNameOverride() ?? $reflection->getName();
 
         $property = new ObjectProperty($name, $type->allowsNull());
 
@@ -169,7 +198,7 @@ final readonly class Factory implements FactoryInterface
 
     private function createBooleanTypeProperty(\ReflectionNamedType $type, \ReflectionProperty $reflection): PropertyInterface
     {
-        $name = $reflection->getName();
+        $name = $this->loadPropertyAttribute($reflection)->getNameOverride() ?? $reflection->getName();
         $default = $reflection->getDefaultValue();
 
         $property = $reflection->hasDefaultValue()
@@ -181,7 +210,7 @@ final readonly class Factory implements FactoryInterface
 
     private function createIntegerTypeProperty(\ReflectionNamedType $type, \ReflectionProperty $reflection): PropertyInterface
     {
-        $name = $reflection->getName();
+        $name = $this->loadPropertyAttribute($reflection)->getNameOverride() ?? $reflection->getName();
         $default = $reflection->getDefaultValue();
 
         $property = $reflection->hasDefaultValue()
@@ -197,7 +226,7 @@ final readonly class Factory implements FactoryInterface
 
     private function createFloatTypeProperty(\ReflectionNamedType $type, \ReflectionProperty $reflection): PropertyInterface
     {
-        $name = $reflection->getName();
+        $name = $this->loadPropertyAttribute($reflection)->getNameOverride() ?? $reflection->getName();
         $default = $reflection->getDefaultValue();
 
         $property = $reflection->hasDefaultValue()
@@ -213,7 +242,7 @@ final readonly class Factory implements FactoryInterface
 
     private function createStringTypeProperty(\ReflectionNamedType $type, \ReflectionProperty $reflection): PropertyInterface
     {
-        $name = $reflection->getName();
+        $name = $this->loadPropertyAttribute($reflection)->getNameOverride() ?? $reflection->getName();
         $default = $reflection->getDefaultValue();
 
         $property = $reflection->hasDefaultValue()
@@ -229,7 +258,7 @@ final readonly class Factory implements FactoryInterface
 
     private function createMixedTypeProperty(\ReflectionProperty $reflection): PropertyInterface
     {
-        $name = $reflection->getName();
+        $name = $this->loadPropertyAttribute($reflection)->getNameOverride() ?? $reflection->getName();
 
         if ($reflection->hasDefaultValue()) {
             return MixedProperty::withDefaultValue($name, $reflection->getDefaultValue());
@@ -243,7 +272,7 @@ final readonly class Factory implements FactoryInterface
      */
     private function createDateTimeInterfaceProperty(\ReflectionNamedType $type, \ReflectionProperty $reflection): PropertyInterface
     {
-        $name = $reflection->getName();
+        $name = $this->loadPropertyAttribute($reflection)->getNameOverride() ?? $reflection->getName();
 
         if ($reflection->hasDefaultValue()) {
             return DateTimeInterfaceProperty::withDefaultNullValue($name);
@@ -265,7 +294,7 @@ final readonly class Factory implements FactoryInterface
             return $this->createObjectTypeProperty($type, $reflection);
         }
 
-        $name = $reflection->getName();
+        $name = $this->loadPropertyAttribute($reflection)->getNameOverride() ?? $reflection->getName();
         $nullable = $type->allowsNull();
 
         if (\interface_exists($class)) {
@@ -298,5 +327,19 @@ final readonly class Factory implements FactoryInterface
 
         /** @var TAttribute[] $attributes */
         return $attributes;
+    }
+
+    private function loadPropertyAttribute(\ReflectionProperty $reflection): \Hermiod\Attribute\PropertyInterface
+    {
+        $options = $reflection->getAttributes(
+            \Hermiod\Attribute\PropertyInterface::class,
+            \ReflectionAttribute::IS_INSTANCEOF,
+        );
+
+        if (isset($options[0])) {
+            return $options[0]->newInstance();
+        }
+
+        return $this->defaults ??= new \Hermiod\Attribute\Property();
     }
 }

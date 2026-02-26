@@ -11,7 +11,7 @@ use Hermiod\Attribute\Constraint\ObjectValueConstraintInterface;
 use Hermiod\Attribute\Constraint\StringConstraintInterface;
 use Hermiod\Resource\Constraint\FactoryInterface as ConstraintFactory;
 use Hermiod\Resource\FactoryInterface as ResourceFactory;
-use Hermiod\Resource\Property\ArrayProperty;
+use Hermiod\Resource\Property\ArrayListProperty;
 use Hermiod\Resource\Property\BooleanProperty;
 use Hermiod\Resource\Property\ClassProperty;
 use Hermiod\Resource\Property\DateTimeInterfaceProperty;
@@ -220,7 +220,6 @@ final class FactoryTest extends TestCase
 
         $reflection
             ->method('getAttributes')
-            ->with(StringConstraintInterface::class, \ReflectionAttribute::IS_INSTANCEOF)
             ->willReturn([]);
 
         $property = $this->factory->createPropertyFromReflectionProperty($reflection);
@@ -232,8 +231,11 @@ final class FactoryTest extends TestCase
 
         $reflection
             ->method('getAttributes')
-            ->with(StringConstraintInterface::class, \ReflectionAttribute::IS_INSTANCEOF)
-            ->willReturn([$attribute]);
+            ->willReturnCallback(function (string $name, int $flags): array {
+                return [
+                    $this->createReflectionAttributeMock($name)
+                ];
+            });
 
         $property = $this->factory->createPropertyFromReflectionProperty($reflection);
 
@@ -271,9 +273,11 @@ final class FactoryTest extends TestCase
 
         $reflection
             ->method('getAttributes')
-            ->willReturnMap([
-                [NumberConstraintInterface::class, \ReflectionAttribute::IS_INSTANCEOF, [$attribute]],
-            ]);
+            ->willReturnCallback(function (string $name, int $flags): array {
+                return [
+                    $this->createReflectionAttributeMock($name)
+                ];
+            });
 
         $property = $this->factory->createPropertyFromReflectionProperty($reflection);
 
@@ -312,9 +316,11 @@ final class FactoryTest extends TestCase
 
         $reflection
             ->method('getAttributes')
-            ->willReturnMap([
-                [NumberConstraintInterface::class, \ReflectionAttribute::IS_INSTANCEOF, [$attribute]],
-            ]);
+            ->willReturnCallback(function (string $name, int $flags): array {
+                return [
+                    $this->createReflectionAttributeMock($name)
+                ];
+            });
 
         $property = $this->factory->createPropertyFromReflectionProperty($reflection);
 
@@ -327,33 +333,39 @@ final class FactoryTest extends TestCase
     public function testCreatePropertyFromReflectionPropertyLoadsArrayConstraints(mixed $default): void
     {
         $constraint = $this->createMock(ArrayConstraintInterface::class);
-        $attribute = $this->createReflectionAttributeMock(ArrayConstraintInterface::class, []);
 
-        $this->constraints->expects($this->once())->method('createConstraint')->willReturn($constraint);
+        $this->constraints
+            ->expects($this->once())
+            ->method('createConstraint')
+            ->willReturn($constraint);
 
         $type = $this->createReflectionNamedTypeMock('array');
 
         // Has no attributes
         $reflection = $this->createReflectionPropertyMock('prop', $type, $default !== null, $default);
 
-        $reflection->method('getAttributes')
-            ->with(ArrayConstraintInterface::class, \ReflectionAttribute::IS_INSTANCEOF)
+        $reflection
+            ->method('getAttributes')
             ->willReturn([]);
 
         $property = $this->factory->createPropertyFromReflectionProperty($reflection);
 
-        $this->assertInstanceOf(ArrayProperty::class, $property);
+        $this->assertInstanceOf(ArrayListProperty::class, $property);
 
         // Has attributes
         $reflection = $this->createReflectionPropertyMock('prop', $type, $default !== null, $default);
 
-        $reflection->method('getAttributes')
-            ->with(ArrayConstraintInterface::class, \ReflectionAttribute::IS_INSTANCEOF)
-            ->willReturn([$attribute]);
+        $reflection
+            ->method('getAttributes')
+            ->willReturnCallback(function (string $name, int $flags): array {
+                return [
+                    $this->createReflectionAttributeMock($name)
+                ];
+            });
 
         $property = $this->factory->createPropertyFromReflectionProperty($reflection);
 
-        $this->assertInstanceOf(ArrayProperty::class, $property);
+        $this->assertInstanceOf(ArrayListProperty::class, $property);
     }
 
     public function testCreatePropertyFromReflectionPropertyLoadsObjectConstraints(): void
@@ -375,20 +387,20 @@ final class FactoryTest extends TestCase
 
         $combinations = [
             [
-                [ObjectKeyConstraintInterface::class, \ReflectionAttribute::IS_INSTANCEOF, []],
-                [ObjectValueConstraintInterface::class, \ReflectionAttribute::IS_INSTANCEOF, []],
+                ObjectKeyConstraintInterface::class => [],
+                ObjectValueConstraintInterface::class => [],
             ],
             [
-                [ObjectKeyConstraintInterface::class, \ReflectionAttribute::IS_INSTANCEOF, [$keyAttribute]],
-                [ObjectValueConstraintInterface::class, \ReflectionAttribute::IS_INSTANCEOF, []],
+                ObjectKeyConstraintInterface::class => [$keyAttribute],
+                ObjectValueConstraintInterface::class => [],
             ],
             [
-                [ObjectKeyConstraintInterface::class, \ReflectionAttribute::IS_INSTANCEOF, []],
-                [ObjectValueConstraintInterface::class, \ReflectionAttribute::IS_INSTANCEOF, [$valueAttribute]],
+                ObjectKeyConstraintInterface::class => [],
+                ObjectValueConstraintInterface::class => [$valueAttribute],
             ],
             [
-                [ObjectKeyConstraintInterface::class, \ReflectionAttribute::IS_INSTANCEOF, [$keyAttribute]],
-                [ObjectValueConstraintInterface::class, \ReflectionAttribute::IS_INSTANCEOF, [$valueAttribute]],
+                ObjectKeyConstraintInterface::class => [$keyAttribute],
+                ObjectValueConstraintInterface::class => [$valueAttribute],
             ],
         ];
 
@@ -397,7 +409,11 @@ final class FactoryTest extends TestCase
 
             $reflection
                 ->method('getAttributes')
-                ->willReturnMap($combination);
+                ->willReturnMap($combination)
+                ->willReturnCallback(function (string $name, int $flags) use ($combination): array {
+                    return $combination[$name] ?? [];
+                });;
+
 
             $property = $this->factory->createPropertyFromReflectionProperty($reflection);
 
@@ -420,12 +436,13 @@ final class FactoryTest extends TestCase
 
         $reflection
             ->method('getAttributes')
-            ->with(StringConstraintInterface::class, \ReflectionAttribute::IS_INSTANCEOF)
-            ->willReturn([
-                $this->createReflectionAttributeMock(\uniqid(StringConstraintInterface::class)),
-                $this->createReflectionAttributeMock(\uniqid(StringConstraintInterface::class)),
-                $this->createReflectionAttributeMock(\uniqid(StringConstraintInterface::class)),
-            ]);
+            ->willReturnCallback(function (string $name, int $flags): array {
+                return [
+                    $this->createReflectionAttributeMock($name),
+                    $this->createReflectionAttributeMock($name),
+                    $this->createReflectionAttributeMock($name),
+                ];
+            });
 
         $this->factory->createPropertyFromReflectionProperty($reflection);
     }
@@ -433,7 +450,6 @@ final class FactoryTest extends TestCase
     public function testRepeatedAttributesResultInMultipleSubFactoryCalls(): void
     {
         $constraint = $this->createMock(StringConstraintInterface::class);
-        $attribute = $this->createReflectionAttributeMock(\uniqid(StringConstraintInterface::class));
 
         $this->constraints
             ->expects($this->exactly(4))
@@ -446,16 +462,22 @@ final class FactoryTest extends TestCase
 
         $reflection
             ->method('getAttributes')
-            ->with(StringConstraintInterface::class, \ReflectionAttribute::IS_INSTANCEOF)
-            ->willReturn([$attribute, $attribute, $attribute, $attribute]);
+            ->willReturnCallback(function (string $name, int $flags): array {
+                return [
+                    $this->createReflectionAttributeMock($name),
+                    $this->createReflectionAttributeMock($name),
+                    $this->createReflectionAttributeMock($name),
+                    $this->createReflectionAttributeMock($name),
+                ];
+            });
 
         $this->factory->createPropertyFromReflectionProperty($reflection);
     }
 
     public static function builtInTypesWithoutDefaultProvider(): \Generator
     {
-        yield 'array, not-nullable' => ['array', ArrayProperty::class, false];
-        yield 'array, nullable' => ['array', ArrayProperty::class, true];
+        yield 'array, not-nullable' => ['array', ArrayListProperty::class, false];
+        yield 'array, nullable' => ['array', ArrayListProperty::class, true];
         yield 'bool, not-nullable' => ['bool', BooleanProperty::class, false];
         yield 'bool, nullable' => ['bool', BooleanProperty::class, true];
         yield 'float, not-nullable' => ['float', FloatProperty::class, false];
@@ -471,7 +493,7 @@ final class FactoryTest extends TestCase
 
     public static function builtInTypesWithDefaultProvider(): \Generator
     {
-        yield 'array, nullable, with-default' => ['array', ArrayProperty::class, true, ['a' => 1]];
+        yield 'array, nullable, with-default' => ['array', ArrayListProperty::class, true, [1]];
         yield 'bool, not-nullable, with-default' => ['bool', BooleanProperty::class, false, true];
         yield 'bool, nullable, with-default' => ['bool', BooleanProperty::class, true, false];
         yield 'float, not-nullable, with-default' => ['float', FloatProperty::class, false, 1.23];
@@ -504,7 +526,15 @@ final class FactoryTest extends TestCase
 
     private function createConstraintFactoryMock(): ConstraintFactory & MockObject
     {
-        return $this->createMock(ConstraintFactory::class);
+        $constraints = $this->createMock(ConstraintFactory::class);
+
+        $constraints
+            ->method('createConstraint')
+            ->willReturnCallback(function (string $class, array $arguments = []) {
+                return $this->createMock($class);
+            });
+
+        return $constraints;
     }
 
     private function createResourceFactoryMock(): ResourceFactory & MockObject
@@ -571,7 +601,7 @@ final class FactoryTest extends TestCase
     }
 
     private function createReflectionAttributeMock(
-        string $name,
+        string $class,
         array $arguments = [],
     ): \ReflectionAttribute & MockObject
     {
@@ -579,11 +609,15 @@ final class FactoryTest extends TestCase
 
         $mock
             ->method('getName')
-            ->willReturn($name);
+            ->willReturn($class);
 
         $mock
             ->method('getArguments')
             ->willReturn($arguments);
+
+        $mock
+            ->method('newInstance')
+            ->willReturn($this->createMock($class));
 
         return $mock;
     }

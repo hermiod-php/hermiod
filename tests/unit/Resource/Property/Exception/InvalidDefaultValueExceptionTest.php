@@ -23,7 +23,7 @@ final class InvalidDefaultValueExceptionTest extends TestCase
         string $expectedTypePhrase,
         string $expectedAcceptableTypes
     ): void {
-        $exception = InvalidDefaultValueException::new($type, $given, $nullable, ...$otherAcceptableTypes);
+        $exception = InvalidDefaultValueException::invalidType($type, $given, $nullable, ...$otherAcceptableTypes);
 
         $this->assertInstanceOf(InvalidDefaultValueException::class, $exception);
         $this->assertInstanceOf(\InvalidArgumentException::class, $exception);
@@ -39,7 +39,7 @@ final class InvalidDefaultValueExceptionTest extends TestCase
 
     public function testExceptionHierarchy(): void
     {
-        $exception = InvalidDefaultValueException::new('string', 123, false);
+        $exception = InvalidDefaultValueException::invalidType('string', 123, false);
 
         $this->assertInstanceOf(\InvalidArgumentException::class, $exception);
         $this->assertInstanceOf(\LogicException::class, $exception);
@@ -50,7 +50,7 @@ final class InvalidDefaultValueExceptionTest extends TestCase
 
     public function testMessageFormatWithSingleType(): void
     {
-        $exception = InvalidDefaultValueException::new('string', 123, false);
+        $exception = InvalidDefaultValueException::invalidType('string', 123, false);
 
         $message = $exception->getMessage();
 
@@ -60,7 +60,7 @@ final class InvalidDefaultValueExceptionTest extends TestCase
 
     public function testMessageFormatWithMultipleTypes(): void
     {
-        $exception = InvalidDefaultValueException::new('string', 123, false, 'int', 'float');
+        $exception = InvalidDefaultValueException::invalidType('string', 123, false, 'int', 'float');
 
         $message = $exception->getMessage();
 
@@ -71,7 +71,7 @@ final class InvalidDefaultValueExceptionTest extends TestCase
 
     public function testNullablePropertyWithNonNullDefault(): void
     {
-        $exception = InvalidDefaultValueException::new('string', 123, true);
+        $exception = InvalidDefaultValueException::invalidType('string', 123, true);
 
         $message = $exception->getMessage();
 
@@ -81,7 +81,7 @@ final class InvalidDefaultValueExceptionTest extends TestCase
 
     public function testNullablePropertyWithMultipleTypes(): void
     {
-        $exception = InvalidDefaultValueException::new('string', 123, true, 'int', 'bool');
+        $exception = InvalidDefaultValueException::invalidType('string', 123, true, 'int', 'bool');
 
         $message = $exception->getMessage();
 
@@ -90,7 +90,7 @@ final class InvalidDefaultValueExceptionTest extends TestCase
 
     public function testNonNullablePropertySingleType(): void
     {
-        $exception = InvalidDefaultValueException::new('int', 'invalid', false);
+        $exception = InvalidDefaultValueException::invalidType('int', 'invalid', false);
 
         $message = $exception->getMessage();
 

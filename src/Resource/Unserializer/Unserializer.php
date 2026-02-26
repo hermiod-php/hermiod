@@ -27,19 +27,19 @@ final readonly class Unserializer implements UnserializerInterface
     ) {}
 
     /**
-     * @param string|object|array<mixed, mixed> $json
+     * @param string|object $json
      *
      * @return ResultInterface<Type>
      *
      * @throws \Hermiod\Exception\Exception
      */
-    public function unserialize(string|object|array $json): ResultInterface
+    public function unserialize(string|object $json): ResultInterface
     {
         $resource = $this->reflections->createResourceForClass($this->class);
         $hydrator = $this->hydrators->createHydrator();
 
         if (\is_string($json)) {
-            $json = \json_decode($json, true);
+            $json = \json_decode($json);
         }
 
         if (null === $json && \JSON_ERROR_NONE !== \json_last_error()) {
@@ -47,18 +47,6 @@ final readonly class Unserializer implements UnserializerInterface
         }
 
         if (\is_object($json)) {
-            return new Result(
-                $resource,
-                $hydrator,
-                $json,
-            );
-        }
-
-        if (!\is_array($json)) {
-            throw JsonValueMustBeObjectException::invalidType($json);
-        }
-
-        if (\count($json) === 0 || !\array_is_list($json)) {
             return new Result(
                 $resource,
                 $hydrator,

@@ -38,7 +38,7 @@ final class FloatProperty implements PropertyInterface, PrimitiveInterface
     private function setDefaultValue(int|float|null $value): PropertyInterface
     {
         if (!$this->isPossibleValue($value)) {
-            throw InvalidDefaultValueException::new('float', $value, $this->nullable, 'int');
+            throw InvalidDefaultValueException::invalidType('float', $value, $this->nullable, 'int');
         }
 
         $this->default = $value;

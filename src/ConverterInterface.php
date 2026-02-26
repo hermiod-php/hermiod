@@ -13,23 +13,21 @@ interface ConverterInterface
      * @template Type of object
      *
      * @param class-string<Type> $class
-     * @param string|object|array<mixed, mixed> $json
      *
      * @return Type & object
      *
      * @throws ConversionException
      */
-    public function toClass(string $class, array|object|string $json): object;
+    public function toClass(string $class, object|string $json): object;
 
     /**
      * @template Type of object
      *
      * @param class-string<Type> $class
-     * @param string|object|array<mixed, mixed> $json
      *
      * @return ResultInterface<Type>
      */
-    public function tryToClass(string $class, array|object|string $json): ResultInterface;
+    public function tryToClass(string $class, object|string $json): ResultInterface;
 
     /**
      * @param object $class

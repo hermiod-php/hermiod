@@ -10,7 +10,7 @@ namespace Hermiod\Resource\Property\Exception;
  */
 final class InvalidDefaultValueException extends \InvalidArgumentException implements Exception
 {
-    public static function new(string $type, mixed $given, bool $nullable, string ...$otherAcceptableTypes): self
+    public static function invalidType(string $type, mixed $given, bool $nullable, string ...$otherAcceptableTypes): self
     {
         $allAcceptableTypes = [$type, ...$otherAcceptableTypes];
 

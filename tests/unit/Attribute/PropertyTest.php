@@ -42,6 +42,36 @@ final class PropertyTest extends TestCase
         new Property($input);
     }
 
+    public function testNotAssociativeByDefault(): void
+    {
+        $property = new Property();
+
+        $this->assertFalse(
+            $property->makeArrayAssociative(),
+            'Expected associative array coercion to be false by default'
+        );
+    }
+
+    public function testNotAssociativeIfSetFalse(): void
+    {
+        $property = new Property(associative: false);
+
+        $this->assertFalse(
+            $property->makeArrayAssociative(),
+            'Expected associative array coercion to be explicitly false'
+        );
+    }
+
+    public function testAssociativeIfSetTrue(): void
+    {
+        $property = new Property(associative: true);
+
+        $this->assertTrue(
+            $property->makeArrayAssociative(),
+            'Expected associative array coercion to be explicitly true'
+        );
+    }
+
     public static function validNames(): \Generator
     {
         yield 'simple'         => ['foo', 'foo'];
@@ -56,5 +86,6 @@ final class PropertyTest extends TestCase
         yield 'spaces only'   => ['   '];
         yield 'tabs only'     => ["\t\t"];
         yield 'newlines only' => ["\n\n"];
+        yield 'contains space' => ['foo bar'];
     }
 }

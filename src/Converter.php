@@ -47,13 +47,12 @@ final class Converter implements ConverterInterface
 
     /**
      * @param class-string<Type> $class
-     * @param string|object|array<mixed, mixed> $json
      *
      * @return Type & object
      *
      * @throws ConversionException
      */
-    public function toClass(string $class, array|object|string $json): object
+    public function toClass(string $class, object|string $json): object
     {
         $result = $this->tryToClass($class, $json);
         $object = $result->getInstance();
@@ -67,11 +66,10 @@ final class Converter implements ConverterInterface
 
     /**
      * @param class-string<Type> $class
-     * @param string|object|array<mixed, mixed> $json
      *
      * @return ResultInterface<Type>
      */
-    public function tryToClass(string $class, array|object|string $json): ResultInterface
+    public function tryToClass(string $class, object|string $json): ResultInterface
     {
         try {
             return $this->unserializerFactory->createUnserializerForClass($class)->unserialize($json);

@@ -33,6 +33,10 @@
         <testsuite name="system">
             <directory>system</directory>
         </testsuite>
+
+        <testsuite name="scenarios">
+            <directory>scenarios</directory>
+        </testsuite>
     </testsuites>
 
     <source>

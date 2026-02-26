@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Hermiod\Tests\Integration\Resource;
 
-use Hermiod\Resource\Property\ArrayProperty;
+use Hermiod\Resource\Property\ArrayListProperty;
 use Hermiod\Resource\Property\MixedProperty;
 use Hermiod\Tests\Integration\Fakes\ArrayPropertiesFake;
 
@@ -15,7 +15,7 @@ trait ProvideArrayFakesPropertiesAndDefaults
     public static function provideArrayFakesPropertiesAndDefaults(): \Generator
     {
         $fake = ArrayPropertiesFake::class;
-        $property = ArrayProperty::class;
+        $property = ArrayListProperty::class;
 
         yield self::normalise('privateArrayWithoutDefaultNotNullable') => [
             'fake' => $fake,

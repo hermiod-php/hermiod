@@ -58,7 +58,7 @@ final class ObjectProperty implements PropertyInterface, PrimitiveInterface
         if (!$this->isPossibleValue($value)) {
             return new Validation\Result(
                 \sprintf(
-                    '%s must be an object, array%s but %s given',
+                    '%s must be an object%s but %s given',
                     $path->__toString(),
                     $this->nullable ? ' or null' : '',
                     \get_debug_type($value),
@@ -66,18 +66,14 @@ final class ObjectProperty implements PropertyInterface, PrimitiveInterface
             );
         }
 
+        /** @var object|null $value */
         if ($value === null) {
             return new Validation\Result();
         }
 
-        /** @var array<int|string, mixed>|object $value */
-        if (\is_object($value)) {
-            $value = \get_object_vars($value);
-        }
-
         $errors = [];
 
-        foreach ($value as $key => $item) {
+        foreach (\get_object_vars($value) as $key => $item) {
             $key = (string)$key;
 
             $results = $this->checkElementAgainstConstraints(
@@ -137,6 +133,10 @@ final class ObjectProperty implements PropertyInterface, PrimitiveInterface
 
     private function isPossibleValue(mixed $value): bool
     {
-        return \is_object($value) || \is_array($value) || ($this->nullable && null === $value);
+        if (null === $value && $this->nullable) {
+            return true;
+        }
+
+        return \is_object($value);
     }
 }

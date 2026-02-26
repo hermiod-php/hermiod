@@ -254,21 +254,21 @@ final class IntegerTest extends TestCase
         }
     }
 
-    private function generateJsonWith(string $key, mixed $value): array
+    private function generateJsonWith(string $key, mixed $value): object
     {
         $json = self::VALID_JSON;
 
         $json[$key] = $value;
 
-        return $json;
+        return (object)$json;
     }
 
-    private function generateJsonWithout(string $key): array
+    private function generateJsonWithout(string $key): object
     {
         $json = self::VALID_JSON;
 
         unset($json[$key]);
 
-        return $json;
+        return (object)$json;
     }
 }

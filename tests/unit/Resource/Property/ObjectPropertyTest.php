@@ -87,7 +87,7 @@ class ObjectPropertyTest extends TestCase
     }
 
     #[DataProvider('validValueProvider')]
-    public function testNonNullablePropertyValidatesArraysWithoutConstraints(array|object|null $value): void
+    public function testNonNullablePropertyValidatesArraysWithoutConstraints(object|null $value): void
     {
         $property = new ObjectProperty('foo', false);
         $path = $this->createMock(PathInterface::class);
@@ -288,9 +288,9 @@ class ObjectPropertyTest extends TestCase
         ];
 
         $list = [
-            'first',
-            3,
-            [],
+            'one' => 'first',
+            'two' => 3,
+            'three' => [],
         ];
 
         $constraint
@@ -309,7 +309,7 @@ class ObjectPropertyTest extends TestCase
 
         $path = new Root();
 
-        $result = $property->checkValueAgainstConstraints($path->withObjectKey('foo'), $map);
+        $result = $property->checkValueAgainstConstraints($path->withObjectKey('foo'), (object)$map);
 
         $this->assertFalse($result->isValid());
 
@@ -324,7 +324,7 @@ class ObjectPropertyTest extends TestCase
         $this->assertSame('$.foo.key was tested with value "three"', $result->getValidationErrors()[2]);
         $this->assertSame('$.foo.array was tested with value []', $result->getValidationErrors()[3]);
 
-        $result = $property->checkValueAgainstConstraints($path->withObjectKey('foo'), $list);
+        $result = $property->checkValueAgainstConstraints($path->withObjectKey('foo'), (object)$list);
 
         $this->assertFalse($result->isValid());
 
@@ -334,9 +334,9 @@ class ObjectPropertyTest extends TestCase
             \sprintf('Received: %s', \json_encode($result->getValidationErrors(), \JSON_PRETTY_PRINT)),
         );
 
-        $this->assertSame('$.foo["0"] was tested with value "first"', $result->getValidationErrors()[0]);
-        $this->assertSame('$.foo["1"] was tested with value 3', $result->getValidationErrors()[1]);
-        $this->assertSame('$.foo["2"] was tested with value []', $result->getValidationErrors()[2]);
+        $this->assertSame('$.foo.one was tested with value "first"', $result->getValidationErrors()[0]);
+        $this->assertSame('$.foo.two was tested with value 3', $result->getValidationErrors()[1]);
+        $this->assertSame('$.foo.three was tested with value []', $result->getValidationErrors()[2]);
     }
 
     public function testConstraintCombinations(): void
@@ -460,7 +460,7 @@ class ObjectPropertyTest extends TestCase
 
     public static function validValueProvider(): \Generator
     {
-        foreach ([[], new \stdClass()] as $value) {
+        foreach ([(object)['foo' => 'bar'], new \stdClass()] as $value) {
             yield \str_replace("\n", ' ', \var_export($value, true)) => [$value];
         }
 
@@ -471,9 +471,7 @@ class ObjectPropertyTest extends TestCase
     {
         $cases = [
             (object)['foo', 'bar'],
-            ['foo', 'bar'],
             (object)['default' => 'value'],
-            ['default' => 'value'],
             new class {
                 public string $thing = 'value';
                 protected int $extensible = 8;
@@ -488,7 +486,7 @@ class ObjectPropertyTest extends TestCase
 
     public static function invalidValueProvider(): \Generator
     {
-        foreach (['0', '1', '-1', '2.3', '-85.25', ' ', '', 1, -1, 1.1, -1.1, false, true] as $value) {
+        foreach (['0', '1', '-1', '2.3', '-85.25', ' ', '', 1, -1, 1.1, -1.1, false, true, ['foo'], ['default' => 'value']] as $value) {
             $key = \sprintf(
                 '%s %s',
                 \get_debug_type($value),

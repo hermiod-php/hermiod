@@ -1,0 +1,9 @@
+{
+  "birthDate": "2023-01-99",
+  "isActive": "true",
+  "name": 23,
+  "count": null,
+  "awards": {"name": "Best Actor"},
+  "surCharge": "$4.00",
+  "customProperties": []
+}
