@@ -158,7 +158,7 @@ final class Factory implements FactoryInterface
     ): ArrayListProperty
     {
         $name = $options->getNameOverride() ?? $reflection->getName();
-        $default = $reflection->getDefaultValue();
+        $default = $reflection->hasDefaultValue() ? $reflection->getDefaultValue() : null;
 
         return $reflection->hasDefaultValue()
             ? ArrayListProperty::withDefaultValue($name, $type->allowsNull(), \is_array($default) ? $default : null)
@@ -172,7 +172,7 @@ final class Factory implements FactoryInterface
     ): ArrayHashProperty
     {
         $name = $options->getNameOverride() ?? $reflection->getName();
-        $default = $reflection->getDefaultValue();
+        $default = $reflection->hasDefaultValue() ? $reflection->getDefaultValue() : null;
 
         return $reflection->hasDefaultValue()
             ? ArrayHashProperty::withDefaultValue($name, $type->allowsNull(), \is_array($default) ? $default : null)
@@ -199,7 +199,7 @@ final class Factory implements FactoryInterface
     private function createBooleanTypeProperty(\ReflectionNamedType $type, \ReflectionProperty $reflection): PropertyInterface
     {
         $name = $this->loadPropertyAttribute($reflection)->getNameOverride() ?? $reflection->getName();
-        $default = $reflection->getDefaultValue();
+        $default = $reflection->hasDefaultValue() ? $reflection->getDefaultValue() : null;
 
         $property = $reflection->hasDefaultValue()
             ? BooleanProperty::withDefaultValue($name, $type->allowsNull(), \is_bool($default) ? $default : null)
@@ -211,7 +211,7 @@ final class Factory implements FactoryInterface
     private function createIntegerTypeProperty(\ReflectionNamedType $type, \ReflectionProperty $reflection): PropertyInterface
     {
         $name = $this->loadPropertyAttribute($reflection)->getNameOverride() ?? $reflection->getName();
-        $default = $reflection->getDefaultValue();
+        $default = $reflection->hasDefaultValue() ? $reflection->getDefaultValue() : null;
 
         $property = $reflection->hasDefaultValue()
             ? IntegerProperty::withDefaultValue($name, $type->allowsNull(), \is_int($default) ? $default : null)
@@ -227,7 +227,7 @@ final class Factory implements FactoryInterface
     private function createFloatTypeProperty(\ReflectionNamedType $type, \ReflectionProperty $reflection): PropertyInterface
     {
         $name = $this->loadPropertyAttribute($reflection)->getNameOverride() ?? $reflection->getName();
-        $default = $reflection->getDefaultValue();
+        $default = $reflection->hasDefaultValue() ? $reflection->getDefaultValue() : null;
 
         $property = $reflection->hasDefaultValue()
             ? FloatProperty::withDefaultValue($name, $type->allowsNull(), \is_float($default) || \is_int($default) ? $default : null)
@@ -243,7 +243,7 @@ final class Factory implements FactoryInterface
     private function createStringTypeProperty(\ReflectionNamedType $type, \ReflectionProperty $reflection): PropertyInterface
     {
         $name = $this->loadPropertyAttribute($reflection)->getNameOverride() ?? $reflection->getName();
-        $default = $reflection->getDefaultValue();
+        $default = $reflection->hasDefaultValue() ? $reflection->getDefaultValue() : null;
 
         $property = $reflection->hasDefaultValue()
             ? StringProperty::withDefaultValue($name, $type->allowsNull(), \is_string($default) ? $default : null)

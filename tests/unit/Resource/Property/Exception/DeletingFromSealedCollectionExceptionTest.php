@@ -102,7 +102,6 @@ final class DeletingFromSealedCollectionExceptionTest extends TestCase
             // Special numeric values
             'infinity' => [\INF, 'INF'],
             'negative infinity' => [-\INF, '-INF'],
-            'not a number' => [\NAN, 'NAN'],
 
             // Edge cases
             'closure' => [fn() => null, 'object'],

@@ -535,7 +535,6 @@ class ResourceTest extends TestCase
         // Reset the static depth that might have been set by previous tests
         $reflection = new \ReflectionClass(Resource::class);
         $depthProperty = $reflection->getProperty('depth');
-        $depthProperty->setAccessible(true);
         $depthProperty->setValue(null, 0);
 
         $factory = $this->createPropertyFactory();
@@ -581,7 +580,6 @@ class ResourceTest extends TestCase
         // Reset the static depth that might have been set by previous tests
         $reflection = new \ReflectionClass(Resource::class);
         $depthProperty = $reflection->getProperty('depth');
-        $depthProperty->setAccessible(true);
         $depthProperty->setValue(null, 0);
 
         $factory = $this->createPropertyFactory();
@@ -637,7 +635,6 @@ class ResourceTest extends TestCase
         // Set the static depth to the limit before creating the resource
         $reflection = new \ReflectionClass(Resource::class);
         $depthProperty = $reflection->getProperty('depth');
-        $depthProperty->setAccessible(true);
         $depthProperty->setValue(null, 128); // At the limit
 
         $this->setupOptionsForGetProperties($options, $filter);
@@ -742,7 +739,6 @@ class ResourceTest extends TestCase
         // Reset the static depth that might have been set by previous tests
         $reflection = new \ReflectionClass(Resource::class);
         $depthProperty = $reflection->getProperty('depth');
-        $depthProperty->setAccessible(true);
         $depthProperty->setValue(null, 0);
 
         $factory = $this->createPropertyFactory();
@@ -800,7 +796,6 @@ class ResourceTest extends TestCase
         // Reset the static depth that might have been set by previous tests
         $reflection = new \ReflectionClass(Resource::class);
         $depthProperty = $reflection->getProperty('depth');
-        $depthProperty->setAccessible(true);
         $depthProperty->setValue(null, 0);
 
         $factory = $this->createPropertyFactory();
@@ -968,7 +963,6 @@ class ResourceTest extends TestCase
         // Reset the static depth that might have been set by previous tests
         $reflection = new \ReflectionClass(Resource::class);
         $depthProperty = $reflection->getProperty('depth');
-        $depthProperty->setAccessible(true);
         $depthProperty->setValue(null, 0);
 
         $factory = $this->createPropertyFactory();
@@ -1021,7 +1015,6 @@ class ResourceTest extends TestCase
         // Reset the static depth that might have been set by previous tests
         $reflection = new \ReflectionClass(Resource::class);
         $depthProperty = $reflection->getProperty('depth');
-        $depthProperty->setAccessible(true);
         $depthProperty->setValue(null, 0);
 
         $factory = $this->createPropertyFactory();
@@ -1088,7 +1081,6 @@ class ResourceTest extends TestCase
         // Reset the static depth that might have been set by previous tests
         $reflection = new \ReflectionClass(Resource::class);
         $depthProperty = $reflection->getProperty('depth');
-        $depthProperty->setAccessible(true);
         $depthProperty->setValue(null, 0);
 
         $factory = $this->createPropertyFactory();
