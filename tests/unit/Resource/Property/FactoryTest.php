@@ -11,6 +11,7 @@ use Hermiod\Attribute\Constraint\ObjectValueConstraintInterface;
 use Hermiod\Attribute\Constraint\StringConstraintInterface;
 use Hermiod\Resource\Constraint\FactoryInterface as ConstraintFactory;
 use Hermiod\Resource\FactoryInterface as ResourceFactory;
+use Hermiod\Resource\Property\ArrayHashProperty;
 use Hermiod\Resource\Property\ArrayListProperty;
 use Hermiod\Resource\Property\BooleanProperty;
 use Hermiod\Resource\Property\ClassProperty;
@@ -19,6 +20,7 @@ use Hermiod\Resource\Property\Exception\UnsupportedPropertyTypeException;
 use Hermiod\Resource\Property\Factory;
 use Hermiod\Resource\Property\FloatProperty;
 use Hermiod\Resource\Property\IntegerProperty;
+use Hermiod\Resource\Property\InterfaceProperty;
 use Hermiod\Resource\Property\MixedProperty;
 use Hermiod\Resource\Property\ObjectProperty;
 use Hermiod\Resource\Property\PropertyInterface;
@@ -58,6 +60,203 @@ final class FactoryTest extends TestCase
         $factory = new Factory($this->constraints, $this->resources, $resolver);
 
         $this->assertSame($resolver, $factory->getInterfaceResolver());
+    }
+
+    #[DataProvider('createClassPropertyForInterfaceGivenFragmentProvider')]
+    public function testCreateClassPropertyForInterfaceGivenFragment(
+        bool $nullable,
+        bool $default,
+    ): void
+    {
+        $interface = \IteratorAggregate::class;
+        $fragment = ['type' => 'array_object'];
+        $resolvedClass = \ArrayObject::class;
+
+        $this->resolver
+            ->expects($this->once())
+            ->method('resolve')
+            ->with($interface, $fragment)
+            ->willReturn($resolvedClass);
+
+        $property = $this->factory->createClassPropertyForInterfaceGivenFragment(
+            'prop',
+            $interface,
+            $nullable,
+            $default,
+            $fragment,
+        );
+
+        $this->assertInstanceOf(ClassProperty::class, $property);
+        $this->assertSame('prop', $property->getPropertyName());
+        $this->assertSame($resolvedClass, $property->getClassName());
+        $this->assertSame($nullable, $property->isNullable());
+        $this->assertSame($default, $property->hasDefaultValue());
+        $this->assertNull($property->getDefaultValue());
+    }
+
+    #[DataProvider('createPropertyFromReflectionPropertyForInterfaceProvider')]
+    public function testCreatePropertyFromReflectionPropertyForInterface(
+        bool $nullable,
+        bool $default,
+    ): void
+    {
+        $type = $this->createReflectionNamedTypeMock(\JsonSerializable::class, false, $nullable);
+        $reflection = $this->createReflectionPropertyMock('prop', $type, hasDefault: $default, defaultValue: null);
+
+        $property = $this->factory->createPropertyFromReflectionProperty($reflection);
+
+        $this->assertInstanceOf(InterfaceProperty::class, $property);
+        $this->assertSame('prop', $property->getPropertyName());
+        $this->assertSame($nullable, $property->isNullable());
+        $this->assertSame($default, $property->hasDefaultValue());
+        $this->assertNull($property->getDefaultValue());
+    }
+
+    #[DataProvider('createPropertyFromReflectionPropertyForAssociativeArrayProvider')]
+    public function testCreatePropertyFromReflectionPropertyForAssociativeArray(
+        bool $hasDefault,
+        mixed $defaultValue,
+        mixed $expectedDefault,
+    ): void
+    {
+        $type = $this->createReflectionNamedTypeMock('array');
+        $reflection = $this->createReflectionPropertyMock('prop', $type, $hasDefault, $defaultValue);
+
+        $options = $this->createMock(\Hermiod\Attribute\PropertyInterface::class);
+        $options
+            ->method('getNameOverride')
+            ->willReturn(null);
+        $options
+            ->method('makeArrayAssociative')
+            ->willReturn(true);
+
+        $attribute = $this->createMock(\ReflectionAttribute::class);
+        $attribute
+            ->method('newInstance')
+            ->willReturn($options);
+
+        $reflection
+            ->method('getAttributes')
+            ->willReturnCallback(function (string $name, int $flags) use ($attribute): array {
+                if ($name === \Hermiod\Attribute\PropertyInterface::class) {
+                    return [$attribute];
+                }
+
+                return [];
+            });
+
+        $property = $this->factory->createPropertyFromReflectionProperty($reflection);
+
+        $this->assertInstanceOf(ArrayHashProperty::class, $property);
+        $this->assertSame('prop', $property->getPropertyName());
+        $this->assertSame($hasDefault, $property->hasDefaultValue());
+
+        if ($hasDefault) {
+            $this->assertSame($expectedDefault, $property->getDefaultValue());
+        }
+    }
+
+    public function testCreatePropertyFromReflectionPropertyForStdClass(): void
+    {
+        $type = $this->createReflectionNamedTypeMock(\stdClass::class, false, true);
+        $reflection = $this->createReflectionPropertyMock('prop', $type, hasDefault: false);
+
+        $property = $this->factory->createPropertyFromReflectionProperty($reflection);
+
+        $this->assertInstanceOf(ObjectProperty::class, $property);
+        $this->assertSame('prop', $property->getPropertyName());
+    }
+
+    #[DataProvider('reservedInternalClassProvider')]
+    public function testCreatePropertyFromReflectionPropertyForReservedInternalClass(string $class): void
+    {
+        if (!\class_exists($class)) {
+            $this->markTestSkipped("Class {$class} is not available in this PHP version.");
+        }
+
+        $type = $this->createReflectionNamedTypeMock($class, false, true);
+        $reflection = $this->createReflectionPropertyMock('prop', $type, hasDefault: false);
+
+        $declaringClass = $this->createMock(\ReflectionClass::class);
+        $declaringClass
+            ->method('getName')
+            ->willReturn('DeclaringClass');
+
+        $reflection
+            ->method('getDeclaringClass')
+            ->willReturn($declaringClass);
+
+        $errors = [];
+
+        \set_error_handler(function (int $errno, string $errstr) use (&$errors): bool {
+            if ($errno === \E_USER_NOTICE) {
+                $errors[] = $errstr;
+                return true;
+            }
+
+            return false;
+        });
+
+        try {
+            $property = $this->factory->createPropertyFromReflectionProperty($reflection);
+        } finally {
+            \restore_error_handler();
+        }
+
+
+        $this->assertNull($property);
+        $this->assertNotEmpty($errors);
+        $this->assertStringContainsString($class, $errors[0]);
+        $this->assertStringContainsString('Unable to parse property DeclaringClass::$prop', $errors[0]);
+    }
+
+    public static function reservedInternalClassProvider(): array
+    {
+        return [
+            'Exception' => [\Exception::class],
+            'Error' => [\Error::class],
+            'ParseError' => [\ParseError::class],
+            'TypeError' => [\TypeError::class],
+            'ErrorException' => [\ErrorException::class],
+            'ArithmeticError' => [\ArithmeticError::class],
+            'AssertionError' => [\AssertionError::class],
+            'DivisionByZeroError' => [\DivisionByZeroError::class],
+            'CompileError' => [\CompileError::class],
+            'ValueError' => [\ValueError::class],
+            'UnhandledMatchError' => [\UnhandledMatchError::class],
+            'Fiber' => [\Fiber::class],
+            'Closure' => [\Closure::class],
+            'Generator' => [\Generator::class],
+        ];
+    }
+
+    public static function createPropertyFromReflectionPropertyForAssociativeArrayProvider(): array
+    {
+        return [
+            'associative without default' => [false, null, null],
+            'associative with array default' => [true, ['key' => 'value'], ['key' => 'value']],
+            'associative with non-array default' => [true, 'not-array', null],
+        ];
+    }
+
+    public static function createPropertyFromReflectionPropertyForInterfaceProvider(): array
+    {
+        return [
+            'non-nullable without default' => [false, false],
+            'non-nullable with default' => [false, true],
+            'nullable with default' => [true, true],
+            'nullable without default' => [true, false],
+        ];
+    }
+
+    public static function createClassPropertyForInterfaceGivenFragmentProvider(): array
+    {
+        return [
+            'non-nullable without default' => [false, false],
+            'non-nullable with default' => [false, true],
+            'nullable with default' => [true, true],
+            'nullable without default' => [true, false],
+        ];
     }
 
     public function testCreatePropertyFromReflectionPropertyThrowsExceptionForUnsupportedBuiltinType(): void

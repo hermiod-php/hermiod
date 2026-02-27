@@ -143,4 +143,13 @@ class ResolverTest extends TestCase
 
         $resolver->addResolver(\Stringable::class, $class);
     }
+
+    public function testFetchingNonExistentInterfaceThrowsException(): void
+    {
+        $resolver = new Resolver();
+
+        $this->expectException(InterfaceNotFoundException::class);
+
+        $resolver->resolve('\Certainly\Not\Something\That\Can\Be\FoundInterface', []);
+    }
 }

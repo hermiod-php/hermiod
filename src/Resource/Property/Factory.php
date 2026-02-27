@@ -34,7 +34,7 @@ final class Factory implements FactoryInterface
         return $this->resolver;
     }
 
-    public function createPropertyFromReflectionProperty(\ReflectionProperty $property): PropertyInterface
+    public function createPropertyFromReflectionProperty(\ReflectionProperty $property): ?PropertyInterface
     {
         $type = $property->getType();
 
@@ -46,13 +46,13 @@ final class Factory implements FactoryInterface
             return $this->createUnionProperty($property);
         }
 
-        if ($type instanceof \ReflectionNamedType) {
-            return $type->isBuiltin()
-                ? $this->createBuiltinProperty($type, $property)
-                : $this->createUserlandTypePropertyFromReflection($type, $property);
+        if (!$type instanceof \ReflectionNamedType) {
+            return $this->createMixedTypeProperty($property);
         }
 
-        return $this->createMixedTypeProperty($property);
+        return $type->isBuiltin()
+            ? $this->createBuiltinProperty($type, $property)
+            : $this->createUserlandTypePropertyFromReflection($type, $property);
     }
 
     /**
@@ -281,7 +281,7 @@ final class Factory implements FactoryInterface
         return new DateTimeInterfaceProperty($name, $type->allowsNull());
     }
 
-    private function createUserlandTypePropertyFromReflection(\ReflectionNamedType $type, \ReflectionProperty $reflection): PropertyInterface
+    private function createUserlandTypePropertyFromReflection(\ReflectionNamedType $type, \ReflectionProperty $reflection): ?PropertyInterface
     {
         /** @var class-string $class */
         $class = $type->getName();
@@ -299,6 +299,26 @@ final class Factory implements FactoryInterface
 
         if (\interface_exists($class)) {
             return $this->createInterfaceProperty($name, $class, $nullable, $reflection->hasDefaultValue());
+        }
+
+        $definition = new \ReflectionClass($class);
+
+        /**
+         * Many system types cannot be hydrated at all, and those will be skipped.
+         * @see https://www.php.net/manual/en/reserved.classes.php
+         */
+        if ($definition->isInternal()) {
+            \trigger_error(
+                \sprintf(
+                    "Unable to parse property %s::$%s because it is an internal type %s which cannot be hydrated.",
+                    $reflection->getDeclaringClass()->getName(),
+                    $reflection->getName(),
+                    $class,
+                ),
+                \E_USER_NOTICE,
+            );
+
+            return null;
         }
 
         return $this->createClassProperty($name, $class, $nullable, $reflection->hasDefaultValue());

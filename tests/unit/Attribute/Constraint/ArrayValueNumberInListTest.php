@@ -72,6 +72,27 @@ final class ArrayValueNumberInListTest extends TestCase
         );
     }
 
+    #[DataProvider('provideNonMatchingTypes')]
+    public function testNonMatchingTypesGenerateCorrectMismatchMessages(mixed $value, string $type): void
+    {
+        $constraint = new ArrayValueNumberInList(10);
+
+        $path = $this->createMock(PathInterface::class);
+
+        $path
+            ->method('__toString')
+            ->willReturn('$.data');
+
+        $this->assertSame(
+            \sprintf(
+                '$.data must be one of [10] but %s given',
+                $type,
+            ),
+            $constraint->getMismatchExplanation($path, $value),
+            'Expected mismatch explanation to match'
+        );
+    }
+
     /**
      * @return array<string, array{0: mixed}>
      */
@@ -91,9 +112,30 @@ final class ArrayValueNumberInListTest extends TestCase
     {
         return [
             'not in list' => [4],
+            'negative' => [-1],
             'float close to match' => [3.499],
             'string version of match' => ['2'],
             'null' => [null],
+            'object' => [new \stdClass()],
+            'array' => [[]],
+            'false' => [false],
+            'true' => [true],
+            'zero' => [0],
+        ];
+    }
+
+    /**
+     * @return array<string, array{0: mixed}>
+     */
+    public static function provideNonMatchingTypes(): array
+    {
+        return [
+            'string' => ['2', 'string'],
+            'null' => [null, 'null'],
+            'object' => [new \stdClass(), 'object'],
+            'array' => [[], 'array'],
+            'false' => [false, 'bool'],
+            'true' => [true, 'bool'],
         ];
     }
 }

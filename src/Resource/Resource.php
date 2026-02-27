@@ -54,9 +54,13 @@ final class Resource implements ResourceInterface
         $properties = [];
 
         foreach ($reflection->getProperties($this->options->getReflectionPropertyFilter()) as $property) {
-            $properties[] = $this->factory->createPropertyFromReflectionProperty(
+            $parsed = $this->factory->createPropertyFromReflectionProperty(
                 $property
             );
+
+            if (null !== $parsed) {
+                $properties[] = $parsed;
+            }
         }
 
         return $this->properties = new Property\Collection(...$properties);
