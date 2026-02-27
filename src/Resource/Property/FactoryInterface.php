@@ -14,7 +14,7 @@ use Hermiod\Resource\ResourceInterface;
  */
 interface FactoryInterface
 {
-    public function createPropertyFromReflectionProperty(\ReflectionProperty $property): PropertyInterface;
+    public function createPropertyFromReflectionProperty(\ReflectionProperty $property): ?PropertyInterface;
 
     /**
      * @template Type of object

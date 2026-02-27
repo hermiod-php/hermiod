@@ -3,8 +3,8 @@
 [![SWUbanner](https://raw.githubusercontent.com/vshymanskyy/StandWithUkraine/main/banner2-direct.svg)](https://github.com/vshymanskyy/StandWithUkraine/blob/main/docs/README.md)
 
 ![version](https://img.shields.io/badge/version-1.0.0-blue?labelColor=grey&style=flat)
-![PHP](https://img.shields.io/badge/PHP-8.2.*_8.3.*_8.4.*-blue?labelColor=grey&style=flat)
-![coverage](https://img.shields.io/badge/coverage-90.90%25-green?labelColor=grey&style=flat)
+![PHP](https://img.shields.io/badge/PHP->=_8.2-blue?labelColor=grey&style=flat)
+![coverage](https://img.shields.io/badge/coverage-100%25-green?labelColor=grey&style=flat)
 
 ## About
 
@@ -188,7 +188,7 @@ final class OutOfTheBoxExamples
     private string $oneOrTwoChars; // More that or equal to 1 char, fewer than 3 chars
     
     #[Assert\ArrayValueIsString()]
-    #[Assert\MapValueStringMatchesRegex(regex: '/^Foo.+/')]
+    #[Assert\ArrayValueStringMatchesRegex(regex: '/^Foo.+/')]
     private array $arrayOfStrings;   // Array must contain only strings which start with "Foo"
     
     #[Assert\ArrayValueIsInteger()]
